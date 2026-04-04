@@ -1,0 +1,13 @@
+apiVersion: v2
+name: todo-app
+description: Todo Chatbot — Phase 4 Advance Local Kubernetes Deployment
+type: application
+version: 0.1.0
+appVersion: "4.0.0"
+keywords:
+  - todo
+  - fastapi
+  - nextjs
+  - kubernetes
+maintainers:
+  - name: Phase4-Agent

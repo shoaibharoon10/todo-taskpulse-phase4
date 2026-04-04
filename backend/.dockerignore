@@ -1,0 +1,35 @@
+# Python artifacts
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Environment files — NEVER bake secrets into images
+.env
+.env.*
+
+# Development artifacts
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.mypy_cache/
+.ruff_cache/
+
+# uv cache
+.uv/
+
+# Git
+.git/
+.gitignore
+
+# Local config files
+*.local
+
+# Frontend artifacts (should not be in backend dir, but guard anyway)
+node_modules/
+
+# Docs
+README.md

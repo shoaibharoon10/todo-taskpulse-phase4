@@ -1,0 +1,15 @@
+# Minikube local overrides for profile: todo-phase4
+# Resolve actual IP at deploy time: minikube ip --profile todo-phase4
+# NodePorts are fixed for predictable URLs (see ADR-001):
+#   Frontend: http://<MINIKUBE_IP>:30300
+#   Backend:  http://<MINIKUBE_IP>:30800
+
+backend:
+  allowedOrigins: "RESOLVE_AT_DEPLOY_TIME"   # Replaced by --set in T031
+  service:
+    nodePort: 30800
+
+frontend:
+  betterAuthUrl: "RESOLVE_AT_DEPLOY_TIME"    # Replaced by --set in T031
+  service:
+    nodePort: 30300

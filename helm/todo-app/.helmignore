@@ -1,0 +1,6 @@
+.git/
+.gitignore
+*.md
+values.secrets.yaml
+.env
+.env.*

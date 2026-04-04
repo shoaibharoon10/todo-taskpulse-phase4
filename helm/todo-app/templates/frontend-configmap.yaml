@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: todo-frontend-config
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "todo-app.labels" . | nindent 4 }}
+data:
+  # Server-side runtime vars only.
+  # NEXT_PUBLIC_API_URL and NEXT_PUBLIC_APP_URL are NOT here —
+  # they are baked into the JS bundle at docker build time. See ADR-002.
+  BETTER_AUTH_URL: {{ .Values.frontend.betterAuthUrl | quote }}

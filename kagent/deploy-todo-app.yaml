@@ -1,0 +1,132 @@
+# Kagent Workflow: Full Todo App Deployment to Minikube
+# Run: kagent run kagent/deploy-todo-app.yaml --env-file kagent/.env
+#
+# Required env vars (set in kagent/.env — never commit this file):
+#   DATABASE_URL
+#   BETTER_AUTH_SECRET
+#   MINIKUBE_PROFILE=todo-phase4
+
+name: deploy-todo-app
+version: "1.0"
+description: >
+  Reproducible deployment of Todo Chatbot (Phase 4) to local Minikube cluster.
+  Builds Docker images, validates Helm chart, deploys with human approval gate,
+  and runs smoke tests.
+
+env:
+  MINIKUBE_PROFILE: "todo-phase4"
+
+steps:
+  # ── Preflight ──────────────────────────────────────────────────────────────
+  - id: check-cluster
+    description: Verify Minikube cluster is running and accessible
+    command: kubectl get nodes --context=${MINIKUBE_PROFILE}
+    on_failure: stop
+    failure_message: "Minikube cluster not running. Run: minikube start --profile ${MINIKUBE_PROFILE} --driver=docker"
+
+  - id: configure-docker-env
+    description: Point Docker CLI at Minikube's Docker daemon
+    command: eval $(minikube docker-env --profile ${MINIKUBE_PROFILE})
+    note: "This step is informational — the caller must run this in their shell session."
+
+  - id: resolve-urls
+    description: Resolve Minikube NodePort URLs
+    command: |
+      echo "MINIKUBE_IP=$(minikube ip --profile ${MINIKUBE_PROFILE})"
+      echo "BACKEND_URL=http://$(minikube ip --profile ${MINIKUBE_PROFILE}):30800"
+      echo "FRONTEND_URL=http://$(minikube ip --profile ${MINIKUBE_PROFILE}):30300"
+
+  # ── Build Images ───────────────────────────────────────────────────────────
+  - id: build-backend
+    description: Build todo-backend Docker image in Minikube's Docker environment
+    command: docker build --no-cache -t todo-backend:latest -f backend/Dockerfile backend/
+    on_failure: stop
+
+  - id: build-frontend
+    description: Build todo-frontend image with baked NEXT_PUBLIC vars
+    command: >
+      docker build
+      --no-cache
+      --build-arg NEXT_PUBLIC_API_URL=http://$(minikube ip --profile ${MINIKUBE_PROFILE}):30800
+      --build-arg NEXT_PUBLIC_APP_URL=http://$(minikube ip --profile ${MINIKUBE_PROFILE}):30300
+      -t todo-frontend:latest
+      -f frontend/Dockerfile
+      frontend/
+    on_failure: stop
+
+  # ── Validate Helm ──────────────────────────────────────────────────────────
+  - id: helm-lint
+    description: Validate Helm chart syntax and structure
+    command: helm lint helm/todo-app/
+    on_failure: stop
+
+  - id: helm-dry-run
+    description: Preview all Kubernetes resources before applying
+    command: >
+      helm upgrade --install todo-app helm/todo-app/
+      --namespace todo-app
+      --create-namespace
+      --set-string backend.secrets.databaseUrl="${DATABASE_URL}"
+      --set-string frontend.secrets.databaseUrl="${DATABASE_URL}"
+      --set-string frontend.secrets.betterAuthSecret="${BETTER_AUTH_SECRET}"
+      --set backend.allowedOrigins="http://$(minikube ip --profile ${MINIKUBE_PROFILE}):30300"
+      --set frontend.betterAuthUrl="http://$(minikube ip --profile ${MINIKUBE_PROFILE}):30300"
+      --dry-run --debug
+
+  # ── Deploy ─────────────────────────────────────────────────────────────────
+  - id: helm-apply
+    description: Apply Helm release to Minikube cluster
+    requires_human_approval: true
+    approval_message: "Review dry-run output above. Approve to deploy to cluster."
+    command: >
+      helm upgrade --install todo-app helm/todo-app/
+      --namespace todo-app
+      --create-namespace
+      --set-string backend.secrets.databaseUrl="${DATABASE_URL}"
+      --set-string frontend.secrets.databaseUrl="${DATABASE_URL}"
+      --set-string frontend.secrets.betterAuthSecret="${BETTER_AUTH_SECRET}"
+      --set backend.allowedOrigins="http://$(minikube ip --profile ${MINIKUBE_PROFILE}):30300"
+      --set frontend.betterAuthUrl="http://$(minikube ip --profile ${MINIKUBE_PROFILE}):30300"
+    on_failure: rollback
+
+  - id: wait-backend
+    description: Wait for backend pod to reach Ready state
+    command: kubectl wait --for=condition=ready pod -l app=todo-backend -n todo-app --timeout=120s
+    on_failure: stop
+
+  - id: wait-frontend
+    description: Wait for frontend pod to reach Ready state
+    command: kubectl wait --for=condition=ready pod -l app=todo-frontend -n todo-app --timeout=180s
+    on_failure: stop
+
+  # ── Smoke Tests ────────────────────────────────────────────────────────────
+  - id: smoke-backend-health
+    description: Verify backend health endpoint responds
+    command: >
+      curl -sf http://$(minikube ip --profile ${MINIKUBE_PROFILE}):30800/health
+      | grep '"status":"ok"'
+      && echo "PASS: backend /health"
+      || (echo "FAIL: backend /health" && exit 1)
+
+  - id: smoke-frontend-health
+    description: Verify frontend health endpoint responds
+    command: >
+      curl -sf http://$(minikube ip --profile ${MINIKUBE_PROFILE}):30300/api/health
+      | grep '"status":"ok"'
+      && echo "PASS: frontend /api/health"
+      || (echo "FAIL: frontend /api/health" && exit 1)
+
+  - id: print-urls
+    description: Print final access URLs
+    command: |
+      echo "============================================"
+      echo "  Todo Phase 4 — Deployment Complete"
+      echo "============================================"
+      echo "  Frontend: http://$(minikube ip --profile ${MINIKUBE_PROFILE}):30300"
+      echo "  Backend:  http://$(minikube ip --profile ${MINIKUBE_PROFILE}):30800"
+      echo "  Docs:     http://$(minikube ip --profile ${MINIKUBE_PROFILE}):30800/docs"
+      echo "============================================"
+
+rollback:
+  description: Rollback on deploy failure
+  command: helm rollback todo-app -n todo-app

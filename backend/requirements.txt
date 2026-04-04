@@ -1,0 +1,10 @@
+fastapi==0.104.1
+uvicorn[standard]==0.23.2
+sqlmodel==0.0.14
+psycopg2-binary==2.9.9
+python-jose[cryptography]==3.3.0
+cohere==4.37
+python-rrule==0.4.3
+mcp==0.1.0
+python-dotenv==1.0.0
+sqlalchemy==2.0.23

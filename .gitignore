@@ -1,0 +1,9 @@
+# Environment files
+.env
+.env.*
+
+# Helm secrets — never commit
+helm/todo-app/values.secrets.yaml
+
+# Kagent secrets
+kagent/.env
