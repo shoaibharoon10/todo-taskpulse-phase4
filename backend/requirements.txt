@@ -1,10 +1,6 @@
-fastapi==0.104.1
-uvicorn[standard]==0.23.2
-sqlmodel==0.0.14
-psycopg2-binary==2.9.9
-python-jose[cryptography]==3.3.0
-cohere==4.37
-python-rrule==0.4.3
-mcp==0.1.0
-python-dotenv==1.0.0
-sqlalchemy==2.0.23
+# Synced with pyproject.toml — used by hf-space/Dockerfile (pip-based build)
+fastapi>=0.128.0
+uvicorn[standard]>=0.40.0
+sqlmodel>=0.0.31
+psycopg2-binary>=2.9.11
+python-dotenv>=1.2.1

@@ -1,9 +1,38 @@
-# Environment files
+# ── Secret / Environment files ────────────────────────────────────────────────
+# IMPORTANT: Real credentials exist in these files — NEVER commit them.
 .env
 .env.*
+!.env.example          # Allow example/template files
 
-# Helm secrets — never commit
+# Service-specific env files
+backend/.env
+frontend/.env.local
+
+# Helm secrets — never commit real values
 helm/todo-app/values.secrets.yaml
 
 # Kagent secrets
 kagent/.env
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+
+# ── Node.js ───────────────────────────────────────────────────────────────────
+node_modules/
+.next/
+
+# ── Security: one-off debug scripts that may contain sensitive data ────────────
+frontend/check-db.js
+frontend/scripts/delete-user.js
+frontend/scripts/inspect-user.js
+
+# ── Claude Code local settings (may contain API keys / permission rules) ───────
+.claude/
+
+# ── OS / Editor artefacts ──────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.pem

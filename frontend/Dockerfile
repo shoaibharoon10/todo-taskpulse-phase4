@@ -31,6 +31,14 @@ ARG NEXT_PUBLIC_APP_URL
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
 
+# DATABASE_URL is a server-side secret injected at runtime by Kubernetes Secrets.
+# It is declared here ONLY as a safety net in case any server component or API
+# route still reads it at build time. Pass a real or placeholder value via
+# --build-arg DATABASE_URL="..." at docker build invocation.
+# It is NOT present in the final runner stage image.
+ARG DATABASE_URL
+ENV DATABASE_URL=$DATABASE_URL
+
 # Build Next.js app (requires output: 'standalone' in next.config.ts — T002)
 RUN npm run build
 
@@ -40,6 +48,11 @@ FROM node:20-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
+# Next.js standalone server reads HOSTNAME to decide which interface to bind.
+# Without this it defaults to 127.0.0.1 (loopback only), so kubectl port-forward
+# and any external traffic gets "Connection refused".
+# 0.0.0.0 = listen on all interfaces inside the container.
+ENV HOSTNAME "0.0.0.0"
 
 # Copy standalone server bundle (self-contained — no node_modules needed at runtime)
 COPY --from=builder /app/.next/standalone ./

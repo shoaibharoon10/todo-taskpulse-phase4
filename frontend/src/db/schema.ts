@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, serial } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -35,6 +35,21 @@ export const account = pgTable("account", {
   password: text("password"),
   createdAt: timestamp("created_at").notNull(),
   updatedAt: timestamp("updated_at").notNull(),
+});
+
+/**
+ * Mirror of the FastAPI/SQLModel `todo` table.
+ * Column names must match exactly — SQLModel uses snake_case by default.
+ * Drizzle camelCase field names map to the snake_case DB columns via the
+ * second argument to each column helper.
+ */
+export const todo = pgTable("todo", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  isCompleted: boolean("is_completed").notNull().default(false),
+  priority: text("priority").notNull().default("medium"),
+  userId: text("user_id").notNull(),
 });
 
 export const verification = pgTable("verification", {

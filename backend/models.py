@@ -6,6 +6,8 @@ class TodoBase(SQLModel):
     title: str
     description: str
     is_completed: bool = False
+    # 'high' | 'medium' | 'low'  — defaults to 'medium' for new and existing rows
+    priority: str = Field(default="medium")
 
 
 class Todo(TodoBase, table=True):
@@ -21,3 +23,4 @@ class TodoUpdate(SQLModel):
     title: Optional[str] = None
     description: Optional[str] = None
     is_completed: Optional[bool] = None
+    priority: Optional[str] = None

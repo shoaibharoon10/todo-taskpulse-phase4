@@ -1,8 +1,8 @@
 import os
 from contextlib import asynccontextmanager
-from typing import List, Optional
+from typing import List
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import Session, select
 
@@ -46,6 +46,7 @@ def health():
 class TodoCreateWithUserId(TodoCreate):
     user_id: str
 
+
 @app.post("/todos/", response_model=Todo)
 def create_todo(todo: TodoCreateWithUserId, session: Session = Depends(get_session)):
     db_todo = Todo.model_validate(todo)
@@ -56,24 +57,40 @@ def create_todo(todo: TodoCreateWithUserId, session: Session = Depends(get_sessi
 
 
 @app.get("/todos/", response_model=List[Todo])
-def read_todos(session: Session = Depends(get_session)):
-    todos = session.exec(select(Todo)).all()
+def read_todos(
+    user_id: str = Query(..., description="Filter todos by owner user ID"),
+    session: Session = Depends(get_session),
+):
+    todos = session.exec(select(Todo).where(Todo.user_id == user_id)).all()
     return todos
 
 
 @app.get("/todos/{todo_id}", response_model=Todo)
-def read_todo(todo_id: int, session: Session = Depends(get_session)):
+def read_todo(
+    todo_id: int,
+    user_id: str = Query(..., description="Owner user ID"),
+    session: Session = Depends(get_session),
+):
     todo = session.get(Todo, todo_id)
     if not todo:
         raise HTTPException(status_code=404, detail="Todo not found")
+    if todo.user_id != user_id:
+        raise HTTPException(status_code=403, detail="Not authorized")
     return todo
 
 
 @app.patch("/todos/{todo_id}", response_model=Todo)
-def update_todo(todo_id: int, todo: TodoUpdate, session: Session = Depends(get_session)):
+def update_todo(
+    todo_id: int,
+    todo: TodoUpdate,
+    user_id: str = Query(..., description="Owner user ID"),
+    session: Session = Depends(get_session),
+):
     db_todo = session.get(Todo, todo_id)
     if not db_todo:
         raise HTTPException(status_code=404, detail="Todo not found")
+    if db_todo.user_id != user_id:
+        raise HTTPException(status_code=403, detail="Not authorized")
     todo_data = todo.model_dump(exclude_unset=True)
     for key, value in todo_data.items():
         setattr(db_todo, key, value)
@@ -84,10 +101,16 @@ def update_todo(todo_id: int, todo: TodoUpdate, session: Session = Depends(get_s
 
 
 @app.delete("/todos/{todo_id}")
-def delete_todo(todo_id: int, session: Session = Depends(get_session)):
+def delete_todo(
+    todo_id: int,
+    user_id: str = Query(..., description="Owner user ID"),
+    session: Session = Depends(get_session),
+):
     todo = session.get(Todo, todo_id)
     if not todo:
         raise HTTPException(status_code=404, detail="Todo not found")
+    if todo.user_id != user_id:
+        raise HTTPException(status_code=403, detail="Not authorized")
     session.delete(todo)
     session.commit()
     return {"ok": True}

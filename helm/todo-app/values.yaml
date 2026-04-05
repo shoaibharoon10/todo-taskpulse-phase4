@@ -6,10 +6,15 @@ backend:
   image:
     repository: todo-backend
     tag: latest
+    # IfNotPresent: use local image when present; pull only if absent.
+    # Use Never to hard-block any registry pull (requires image pre-loaded locally).
+    pullPolicy: IfNotPresent
   replicaCount: 1
   port: 8000
 
   # Non-secret env vars → Kubernetes ConfigMap
+  # For kubectl port-forward dev: frontend is at localhost:3000
+  # For Minikube NodePort: override with --set backend.allowedOrigins="http://<IP>:30300"
   allowedOrigins: "http://localhost:3000"
 
   # Secret env vars → Kubernetes Secret (stringData)
@@ -26,12 +31,12 @@ backend:
     liveness:
       path: /health
       port: 8000
-      initialDelaySeconds: 10
+      initialDelaySeconds: 30
       periodSeconds: 15
     readiness:
       path: /health
       port: 8000
-      initialDelaySeconds: 5
+      initialDelaySeconds: 15
       periodSeconds: 10
 
 # ── Frontend ──────────────────────────────────────────────────────────────────
@@ -39,11 +44,14 @@ frontend:
   image:
     repository: todo-frontend
     tag: latest
+    pullPolicy: IfNotPresent
   replicaCount: 1
   port: 3000
 
   # Non-secret runtime env vars → Kubernetes ConfigMap
   # Note: NEXT_PUBLIC_* vars are baked at image build time, NOT from ConfigMap.
+  # For kubectl port-forward dev: frontend is at localhost:3000
+  # For Minikube NodePort: override with --set frontend.betterAuthUrl="http://<IP>:30300"
   betterAuthUrl: "http://localhost:3000"
 
   # Secret env vars → Kubernetes Secret (stringData)
